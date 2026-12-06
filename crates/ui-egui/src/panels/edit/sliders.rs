@@ -290,10 +290,10 @@ fn hdr_settings(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings)
         use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
 
         let current = app.ui.hdr_visualize;
-        let help = "Grey below SDR white; yellow, orange, red, magenta up to 1, 2, 3 and over 3 stops above it";
+        let help = crate::i18n::tr("Grey below SDR white; yellow, orange, red, magenta up to 1, 2, 3 and over 3 stops above it");
         let checkbox = || {
             // This is a global app preference, not a photo develop value. No per-photo copy is kept.
-            Checkbox::new(Bind::given(current)).id_salt("hdr-visualize").label("Visualize HDR").tooltip(help).sizing(Sizing::FillWidth)
+            Checkbox::new(Bind::given(current)).id_salt("hdr-visualize").label(crate::i18n::tr("Visualize HDR")).tooltip(help).sizing(Sizing::FillWidth)
         };
         if ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx()) {
             // The animated parent still receives geometry, but speculative passes must not mount or activate the control.

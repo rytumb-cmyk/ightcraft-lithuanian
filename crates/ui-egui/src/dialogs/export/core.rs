@@ -381,12 +381,12 @@ fn export_output_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut Exp
         ui,
         "Sharpen",
         "exportSharpen",
-        &[(S::None, "None", "none"), (S::Screen, "Screen", "screen"), (S::Matte, "Matte", "matte"), (S::Glossy, "Glossy", "glossy")],
+        &[(S::None, "No sharpening", "none"), (S::Screen, "Screen", "screen"), (S::Matte, "Matte", "matte"), (S::Glossy, "Glossy", "glossy")],
         &mut opts.sharpen,
     );
     if opts.sharpen != S::None {
-        let amounts = [(A::Low, "Low", "low"), (A::Standard, "Standard", "standard"), (A::High, "High", "high")];
-        choice_menu(ui, "Amount", "exportSharpenAmount", &amounts, &mut opts.sharpen_amount);
+        let amounts = [(A::Low, "Weak", "low"), (A::Standard, "Standard", "standard"), (A::High, "Strong", "high")];
+        choice_menu(ui, "Strength", "exportSharpenAmount", &amounts, &mut opts.sharpen_amount);
     }
     choice_menu(
         ui,
@@ -582,9 +582,9 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
     if !cfg!(target_arch = "wasm32") || opts.destination_mode != D::SpecificFolder {
         choices(
             ui,
-            "Export to",
+            "Export location",
             "exportDestinationMode",
-            &[(D::SpecificFolder, "Specific folder"), (D::SameAsOriginal, "Same folder as original photo")],
+            &[(D::SpecificFolder, "Selected folder"), (D::SameAsOriginal, "Same folder as original photo")],
             &mut opts.destination_mode,
         );
     }

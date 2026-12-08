@@ -5295,5 +5295,10 @@
   "Originals and copies": "Originalai ir kopijos",
   "Virtual copies": "Virtualios kopijos",
   "Sharpening strength": "Stiprumas",
-  "No sharpening": "Neaštrinant"
+  "No sharpening": "Neaštrinant",
+  "Export location": "Eksportavimo vieta",
+  "Selected folder": "Pasirinktas aplankas",
+  "Strength": "Stiprumas",
+  "Weak": "Silpnas",
+  "Strong": "Stiprus"
 }

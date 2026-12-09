@@ -322,6 +322,20 @@ mod cull_dialog_tests {
         h.step();
     }
 
+    /// Click the registered number editor itself, rather than estimating its position from the slider.
+    fn type_number_field(h: &mut Headless, id: &str, text: &str) {
+        let r = h.app.widgets.iter().find(|(w, _)| w == id).map(|(_, r)| *r).unwrap_or_else(|| panic!("{id} not on screen"));
+        assert_eq!(h.request("ui.click", json!({"x": r.center().x, "y": r.center().y}), T)["ok"], true);
+        h.step();
+        for key in ["a", "Backspace"] {
+            assert_eq!(h.request("ui.key", json!({"key": key, "cmd": key == "a"}), T)["ok"], true);
+        }
+        assert_eq!(h.request("ui.text", json!({"text": text}), T)["ok"], true);
+        assert_eq!(h.request("ui.key", json!({"key": "Enter"}), T)["ok"], true);
+        h.step();
+        h.step();
+    }
+
     fn burst(h: &Headless) -> (f32, f32) {
         match &h.app.ui.dialog {
             Some(Dialog::Cull { burst_gap, similarity, .. }) => (*burst_gap, *similarity),
@@ -341,7 +355,7 @@ mod cull_dialog_tests {
         assert_eq!(burst(&h), (10.0, 0.93));
         // half an hour and "only identical shots": past the sliders' 10 min and 0.99
         type_value(&mut h, "field:cullGap", "30 min");
-        type_value(&mut h, "field:cullSimilar", "1.0");
+        type_number_field(&mut h, "value:field:cullSimilar", "1.0");
         assert_eq!(burst(&h), (1800.0, 1.0));
         // a day is as far as photo.analyze goes; more is held there
         type_value(&mut h, "field:cullGap", "2 days");
@@ -351,11 +365,11 @@ mod cull_dialog_tests {
         type_value(&mut h, "field:cullGap", "1800");
         assert_eq!(burst(&h).0, 1800.0);
         // a similarity between the slider's hundredths is kept to the thousandth
-        type_value(&mut h, "field:cullSimilar", "0.995");
+        type_number_field(&mut h, "value:field:cullSimilar", "0.995");
         assert_eq!(burst(&h).1, 0.995);
-        type_value(&mut h, "field:cullSimilar", "0.9951");
+        type_number_field(&mut h, "value:field:cullSimilar", "0.9951");
         assert_eq!(burst(&h).1, 0.995);
-        type_value(&mut h, "field:cullSimilar", "1.0");
+        type_number_field(&mut h, "value:field:cullSimilar", "1.0");
         assert_eq!(burst(&h).1, 1.0);
         // OK hands them to photo.analyze as typed (it refuses values out of its range)
         let r = h.request("ui.dialog.confirm", json!({}), T);

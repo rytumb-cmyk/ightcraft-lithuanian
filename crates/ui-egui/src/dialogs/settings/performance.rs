@@ -230,20 +230,34 @@ fn background_prep(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
 /// the effective folder, what is in it, and choosing another one.
 #[cfg(not(target_arch = "wasm32"))]
 fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
-    // listing a big folder every frame would be slow: refresh every 2 s and after a change
     let cache = egui::Id::unique("smart-location");
+    let Some(loc) = smart_preview_location(app, ui, cache) else {
+        return;
+    };
+    let (count, custom) = smart_preview_details(ui, t, &loc);
+    let existing = smart_preview_existing(ui, t, count);
+    if let Some(result) = smart_preview_change_location(app, ui, custom, existing) {
+        smart_preview_finish_change(app, ui, cache, existing, result);
+    }
+    hint(ui, t, crate::i18n::tr("Keep it on a drive with room: smart previews are about 1 MB per photo. The thumbnail cache stays in the library."));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_location(app: &mut LightcraftApp, ui: &mut egui::Ui, cache: egui::Id) -> Option<Value> {
     let now = ui.input(|i| i.time);
-    let loc: Value = match ui.data(|d| d.get_temp::<(f64, Value)>(cache)) {
-        Some((at, v)) if now - at < 2.0 => v,
+    let loc = match ui.data(|d| d.get_temp::<(f64, Value)>(cache)) {
+        Some((at, value)) if now - at < 2.0 => value,
         _ => {
-            let v = app.run("library.smartPreviewsLocation", json!({})).unwrap_or(Value::Null);
-            ui.data_mut(|d| d.insert_temp(cache, (now, v.clone())));
-            v
+            let value = app.run("library.smartPreviewsLocation", json!({})).unwrap_or(Value::Null);
+            ui.data_mut(|d| d.insert_temp(cache, (now, value.clone())));
+            value
         }
     };
-    if loc.is_null() {
-        return;
-    }
+    (!loc.is_null()).then_some(loc)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_details(ui: &mut egui::Ui, t: &Tokens, loc: &Value) -> (u64, bool) {
     heading(ui, t, "Smart previews");
     let path = loc["path"].as_str().unwrap_or_default().to_string();
     let available = loc["available"].as_bool().unwrap_or(true);
@@ -262,7 +276,14 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             register(ui, "text:settingsSmartDefault", r.rect);
         }
     });
-    let (count, bytes) = (loc["count"].as_u64().unwrap_or(0), loc["bytes"].as_u64().unwrap_or(0));
+    let count = loc["count"].as_u64().unwrap_or(0);
+    let bytes = loc["bytes"].as_u64().unwrap_or(0);
+    smart_preview_count_hint(ui, t, available, count, bytes);
+    (count, custom)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_count_hint(ui: &mut egui::Ui, t: &Tokens, available: bool, count: u64, bytes: u64) {
     if available {
         hint(
             ui,
@@ -283,7 +304,10 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             ),
         );
     }
-    // what happens to the previews already built when the folder changes
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_existing(ui: &mut egui::Ui, t: &Tokens, count: u64) -> &'static str {
     let mode_id = egui::Id::unique("smart-existing");
     let mut mode: u8 = ui.data(|d| d.get_temp(mode_id)).unwrap_or(0);
     if count > 0 {
@@ -293,7 +317,16 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             }
         });
     }
-    let existing = ["move", "leave", "discard"][mode.min(2) as usize];
+    ["move", "leave", "discard"][mode.min(2) as usize]
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_change_location(
+    app: &mut LightcraftApp,
+    ui: &mut egui::Ui,
+    custom: bool,
+    existing: &str,
+) -> Option<Result<Value, String>> {
     let mut result = None;
     ui.horizontal(|ui| {
         ui.add_space(LABEL_W);
@@ -307,23 +340,31 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             result = Some(app.run("library.smartPreviewsLocation", json!({"reset": true, "existing": existing})));
         }
     });
-    if let Some(r) = result {
-        ui.data_mut(|d| d.remove::<(f64, Value)>(cache));
-        match r {
-            Ok(v) => {
-                let failed = v["failed"].as_array().map_or(0, Vec::len);
-                let msg = match (existing, v["handled"].as_u64().unwrap_or(0)) {
-                    (_, 0) => "Smart previews folder changed".to_string(),
-                    ("move", n) => format!("Smart previews folder changed; moved {n}"),
-                    ("discard", n) => format!("Smart previews folder changed; deleted {n}"),
-                    _ => "Smart previews folder changed".to_string(),
-                };
-                app.toast(ui.ctx(), if failed > 0 { crate::i18n::tr_format!("{msg} ({failed} failed)", failed = failed, msg = msg) } else { msg });
-            }
-            Err(e) => app.toast(ui.ctx(), e),
+    result
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_finish_change(
+    app: &mut LightcraftApp,
+    ui: &mut egui::Ui,
+    cache: egui::Id,
+    existing: &str,
+    result: Result<Value, String>,
+) {
+    ui.data_mut(|d| d.remove::<(f64, Value)>(cache));
+    match result {
+        Ok(v) => {
+            let failed = v["failed"].as_array().map_or(0, Vec::len);
+            let msg = match (existing, v["handled"].as_u64().unwrap_or(0)) {
+                (_, 0) => "Smart previews folder changed".to_string(),
+                ("move", n) => format!("Smart previews folder changed; moved {n}"),
+                ("discard", n) => format!("Smart previews folder changed; deleted {n}"),
+                _ => "Smart previews folder changed".to_string(),
+            };
+            app.toast(ui.ctx(), if failed > 0 { crate::i18n::tr_format!("{msg} ({failed} failed)", failed = failed, msg = msg) } else { msg });
         }
+        Err(e) => app.toast(ui.ctx(), e),
     }
-    hint(ui, t, crate::i18n::tr("Keep it on a drive with room: smart previews are about 1 MB per photo. The thumbnail cache stays in the library."));
 }
 
 /// The cache size limit saved in the settings, as an option of its own when the list doesn't offer

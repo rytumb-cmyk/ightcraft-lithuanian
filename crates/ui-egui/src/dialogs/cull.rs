@@ -322,10 +322,25 @@ mod cull_dialog_tests {
         h.step();
     }
 
-    /// Click the registered number editor itself, rather than estimating its position from the slider.
+    /// Click the registered number editor itself, with press and release on separate frames as a real user does.
     fn type_number_field(h: &mut Headless, id: &str, text: &str) {
         let r = h.app.widgets.iter().find(|(w, _)| w == id).map(|(_, r)| *r).unwrap_or_else(|| panic!("{id} not on screen"));
-        assert_eq!(h.request("ui.click", json!({"x": r.center().x, "y": r.center().y}), T)["ok"], true);
+        let pos = r.center();
+        h.app.synthetic.push(egui::Event::PointerMoved(pos));
+        h.app.synthetic.push(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        h.app.synthetic.push(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
         h.step();
         for key in ["a", "Backspace"] {
             assert_eq!(h.request("ui.key", json!({"key": key, "cmd": key == "a"}), T)["ok"], true);

@@ -1,4 +1,4 @@
-//! Track logs on the Map view (Lightroom Classic's Map ▸ Tracklog): the loaded GPX file's tracks
+//! Track logs on the Map view (Lightroom Classic's Map → Tracklog): the loaded GPX file's tracks
 //! drawn as lines, the Tracklog button and its menu (load, pick the track, its time range, the
 //! camera's time zone offset, Auto-Tag the selected photos, fit, clear), and small marks where
 //! the selected photos' capture times fall on the track.
@@ -480,7 +480,7 @@ pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Va
         }
         "map.trackLog.autoTag" => {
             let Some(track) = app.session.map.track.as_ref() else {
-                return Some(Err("map.trackLog.autoTag: no track log is loaded (Tracklog ▸ Load Tracklog…)".into()));
+                return Some(Err("map.trackLog.autoTag: no track log is loaded (Tracklog → Load Tracklog…)".into()));
             };
             let has_offset = track.offset_minutes.is_some();
             let mut params = p.as_object().cloned().unwrap_or_default();

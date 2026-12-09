@@ -233,20 +233,42 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     // listing a big folder every frame would be slow: refresh every 2 s and after a change
     let cache = egui::Id::unique("smart-location");
     let now = ui.input(|i| i.time);
-    let loc: Value = match ui.data(|d| d.get_temp::<(f64, Value)>(cache)) {
-        Some((at, v)) if now - at < 2.0 => v,
-        _ => {
-            let v = app.run("library.smartPreviewsLocation", json!({})).unwrap_or(Value::Null);
-            ui.data_mut(|d| d.insert_temp(cache, (now, v.clone())));
-            v
-        }
-    };
+    let loc = smart_preview_location(app, ui, cache, now);
     if loc.is_null() {
         return;
     }
     heading(ui, t, "Smart previews");
-    let path = loc["path"].as_str().unwrap_or_default().to_string();
     let available = loc["available"].as_bool().unwrap_or(true);
+    let custom = loc["custom"].as_bool().unwrap_or(false);
+    let count = loc["count"].as_u64().unwrap_or(0);
+    let bytes = loc["bytes"].as_u64().unwrap_or(0);
+    smart_preview_folder(ui, t, &loc, available, count, bytes);
+    let mode_id = egui::Id::unique("smart-existing");
+    let mode = smart_preview_existing_mode(ui, t, count, mode_id);
+    let existing = ["move", "leave", "discard"][mode.min(2) as usize];
+    let result = smart_preview_folder_actions(app, ui, custom, existing);
+    if let Some(result) = result {
+        ui.data_mut(|d| d.remove::<(f64, Value)>(cache));
+        smart_preview_report(app, ui, existing, result);
+    }
+    hint(ui, t, crate::i18n::tr("Keep it on a drive with room: smart previews are about 1 MB per photo. The thumbnail cache stays in the library."));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_location(app: &mut LightcraftApp, ui: &mut egui::Ui, cache: egui::Id, now: f64) -> Value {
+    match ui.data(|d| d.get_temp::<(f64, Value)>(cache)) {
+        Some((at, value)) if now - at < 2.0 => value,
+        _ => {
+            let value = app.run("library.smartPreviewsLocation", json!({})).unwrap_or(Value::Null);
+            ui.data_mut(|d| d.insert_temp(cache, (now, value.clone())));
+            value
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_folder(ui: &mut egui::Ui, t: &Tokens, loc: &Value, available: bool, count: u64, bytes: u64) {
+    let path = loc["path"].as_str().unwrap_or_default().to_string();
     let custom = loc["custom"].as_bool().unwrap_or(false);
     row(ui, t, crate::i18n::tr("Folder"), |ui| {
         path_label(
@@ -258,48 +280,51 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             if custom { 0.0 } else { label_width(ui, "(library default)", egui::TextStyle::Body) },
         );
         if !custom {
-            let r = ui.label(RichText::new("(library default)").color(t.text));
-            register(ui, "text:settingsSmartDefault", r.rect);
+            let response = ui.label(RichText::new("(library default)").color(t.text));
+            register(ui, "text:settingsSmartDefault", response.rect);
         }
     });
-    let (count, bytes) = (loc["count"].as_u64().unwrap_or(0), loc["bytes"].as_u64().unwrap_or(0));
-    if available {
-        hint(
-            ui,
-            t,
-            &crate::i18n::tr_format!(
-                "{count} smart preview{} · {:.1} MB",
-                if count == 1 { "" } else { "s" },
-                bytes as f64 / 1048576.0,
-                count = count
-            ),
-        );
+    let message = if available {
+        crate::i18n::tr_format!(
+            "{count} smart preview{} · {:.1} MB",
+            if count == 1 { "" } else { "s" },
+            bytes as f64 / 1048576.0,
+            count = count
+        )
     } else {
-        hint(
-            ui,
-            t,
-            crate::i18n::tr(
-                "This folder is not available (drive disconnected?). Smart previews are not built or used until it is back or you choose another folder.",
-            ),
-        );
-    }
-    // what happens to the previews already built when the folder changes
-    let mode_id = egui::Id::unique("smart-existing");
+        crate::i18n::tr(
+            "This folder is not available (drive disconnected?). Smart previews are not built or used until it is back or you choose another folder.",
+        )
+    };
+    hint(ui, t, &message);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_existing_mode(ui: &mut egui::Ui, t: &Tokens, count: u64, mode_id: egui::Id) -> u8 {
     let mut mode: u8 = ui.data(|d| d.get_temp(mode_id)).unwrap_or(0);
-    if count > 0 {
-        row(ui, t, crate::i18n::tr("Existing previews"), |ui| {
-            if choices(ui, "settingsSmartExisting", &[(0u8, "Move them"), (1, "Leave them"), (2, "Delete them")], &mut mode) {
-                ui.data_mut(|d| d.insert_temp(mode_id, mode));
-            }
-        });
+    if count > 0
+        && row(ui, t, crate::i18n::tr("Existing previews"), |ui| {
+            choices(ui, "settingsSmartExisting", &[(0u8, "Move them"), (1, "Leave them"), (2, "Delete them")], &mut mode)
+        })
+    {
+        ui.data_mut(|d| d.insert_temp(mode_id, mode));
     }
-    let existing = ["move", "leave", "discard"][mode.min(2) as usize];
+    mode
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_folder_actions(
+    app: &mut LightcraftApp,
+    ui: &mut egui::Ui,
+    custom: bool,
+    existing: &str,
+) -> Option<Result<Value, String>> {
     let mut result = None;
     ui.horizontal(|ui| {
         ui.add_space(LABEL_W);
         if app.services.pick_folder.is_some()
             && super::controls::button(ui, "settingsSmartChoose", "Choose Folder…", true)
-            && let Some(dir) = app.services.pick_folder.as_mut().and_then(|f| f())
+            && let Some(dir) = app.services.pick_folder.as_mut().and_then(|pick| pick())
         {
             result = Some(app.run("library.smartPreviewsLocation", json!({"path": dir, "existing": existing})));
         }
@@ -307,23 +332,35 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             result = Some(app.run("library.smartPreviewsLocation", json!({"reset": true, "existing": existing})));
         }
     });
-    if let Some(r) = result {
-        ui.data_mut(|d| d.remove::<(f64, Value)>(cache));
-        match r {
-            Ok(v) => {
-                let failed = v["failed"].as_array().map_or(0, Vec::len);
-                let msg = match (existing, v["handled"].as_u64().unwrap_or(0)) {
-                    (_, 0) => "Smart previews folder changed".to_string(),
-                    ("move", n) => format!("Smart previews folder changed; moved {n}"),
-                    ("discard", n) => format!("Smart previews folder changed; deleted {n}"),
-                    _ => "Smart previews folder changed".to_string(),
-                };
-                app.toast(ui.ctx(), if failed > 0 { crate::i18n::tr_format!("{msg} ({failed} failed)", failed = failed, msg = msg) } else { msg });
-            }
-            Err(e) => app.toast(ui.ctx(), e),
+    result
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn smart_preview_report(
+    app: &mut LightcraftApp,
+    ui: &mut egui::Ui,
+    existing: &str,
+    result: Result<Value, String>,
+) {
+    match result {
+        Ok(value) => {
+            let failed = value["failed"].as_array().map_or(0, Vec::len);
+            let handled = value["handled"].as_u64().unwrap_or(0);
+            let message = match (existing, handled) {
+                (_, 0) => "Smart previews folder changed".to_string(),
+                ("move", n) => format!("Smart previews folder changed; moved {n}"),
+                ("discard", n) => format!("Smart previews folder changed; deleted {n}"),
+                _ => "Smart previews folder changed".to_string(),
+            };
+            let message = if failed > 0 {
+                crate::i18n::tr_format!("{message} ({failed} failed)", failed = failed, message = message)
+            } else {
+                message
+            };
+            app.toast(ui.ctx(), message);
         }
+        Err(error) => app.toast(ui.ctx(), error),
     }
-    hint(ui, t, crate::i18n::tr("Keep it on a drive with room: smart previews are about 1 MB per photo. The thumbnail cache stays in the library."));
 }
 
 /// The cache size limit saved in the settings, as an option of its own when the list doesn't offer

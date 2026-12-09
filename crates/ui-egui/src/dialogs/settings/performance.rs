@@ -295,6 +295,7 @@ fn smart_preview_folder(ui: &mut egui::Ui, t: &Tokens, loc: &Value, available: b
         crate::i18n::tr(
             "This folder is not available (drive disconnected?). Smart previews are not built or used until it is back or you choose another folder.",
         )
+        .to_string()
     };
     hint(ui, t, &message);
 }

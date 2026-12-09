@@ -1542,17 +1542,21 @@ fn a_dropped_photos_notice_names_every_outcome_of_the_import_and_is_silent_for_d
     let _ = std::fs::remove_dir_all(dir);
 }
 
+fn assert_polish_count_nouns(n: u32) {
+    for (one, many, noun) in [
+        ("photo waiting", "photos waiting", "Oczekujące zdjęcia"),
+        ("cached picture", "cached pictures", "Obrazy w pamięci podręcznej"),
+        ("photo has its denoised picture.", "photos have their denoised picture.", "Zdjęcia z odszumioną wersją"),
+    ] {
+        assert_eq!(tr_format!("{n} {noun}", n = n, noun = tr(if n == 1 { one } else { many })), format!("{noun}: {n}"));
+    }
+}
+
 fn assert_polish_counts() {
     for n in [0, 1, 2, 3, 4, 5, 12, 21, 22, 25, 111] {
         let s = if n == 1 { "" } else { "s" };
         assert_eq!(tr_format!("Imported {} photo{}", n, s), format!("Zaimportowane zdjęcia: {n}"));
-        for (one, many, noun) in [
-            ("photo waiting", "photos waiting", "Oczekujące zdjęcia"),
-            ("cached picture", "cached pictures", "Obrazy w pamięci podręcznej"),
-            ("photo has its denoised picture.", "photos have their denoised picture.", "Zdjęcia z odszumioną wersją"),
-        ] {
-            assert_eq!(tr_format!("{n} {noun}", n = n, noun = tr(if n == 1 { one } else { many })), format!("{noun}: {n}"));
-        }
+        assert_polish_count_nouns(n);
         assert_eq!(tr_format!("Delete {n} Photos", n = n), format!("Usuń zdjęcia ({n})"));
         assert_eq!(tr_format!("{n} preset{}", s, n = n), format!("Ustawienia: {n}"));
     }

@@ -302,12 +302,12 @@ fn smart_preview_folder(ui: &mut egui::Ui, t: &Tokens, loc: &Value, available: b
 #[cfg(not(target_arch = "wasm32"))]
 fn smart_preview_existing_mode(ui: &mut egui::Ui, t: &Tokens, count: u64, mode_id: egui::Id) -> u8 {
     let mut mode: u8 = ui.data(|d| d.get_temp(mode_id)).unwrap_or(0);
-    if count > 0
-        && row(ui, t, crate::i18n::tr("Existing previews"), |ui| {
-            choices(ui, "settingsSmartExisting", &[(0u8, "Move them"), (1, "Leave them"), (2, "Delete them")], &mut mode)
-        })
-    {
-        ui.data_mut(|d| d.insert_temp(mode_id, mode));
+    if count > 0 {
+        row(ui, t, crate::i18n::tr("Existing previews"), |ui| {
+            if choices(ui, "settingsSmartExisting", &[(0u8, "Move them"), (1, "Leave them"), (2, "Delete them")], &mut mode) {
+                ui.data_mut(|d| d.insert_temp(mode_id, mode));
+            }
+        });
     }
     mode
 }

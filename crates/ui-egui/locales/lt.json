@@ -4968,5 +4968,22 @@
   "Menus that fit the screen": "Ekrane telpantys meniu",
   "Nikon D750, D780 and D90 colour profiles from one library": "„Nikon D750“, D780 ir D90 spalvų profiliai iš vienos bibliotekos",
   "Dark raws keep their camera's colour and tone": "Tamsūs RAW failai išsaugo fotoaparato spalvas ir tonus",
-  "Menu paths without boxes": "Meniu keliai be rėmelių"
+  "Menu paths without boxes": "Meniu keliai be rėmelių",
+  "# What's new in LightCraft": "Kas naujo „LightCraft“ programoje",
+  "the photo as stored, before its orientation turns it, but don't say so in a way LightCraft can tell from the box": "kaip nuotrauka išsaugota faile, dar prieš pakeičiant jos orientaciją, tačiau nenurodo to taip, kad „LightCraft“ galėtų nustatyti iš veidų srities laukelio",
+  "size, so the faces landed beside the people on rotated photos. Choose \"The photo as stored, before it is turned\"": "dydžio, todėl pasuktose nuotraukose veidų sritys atsidurdavo šalia žmonių. Pasirinkite „Nuotrauka tokia, kokia išsaugota faile, prieš ją pasukant“",
+  "to turn those boxes by the file's orientation; the default still tells from the region size. It applies to photos": "kad šie laukeliai būtų pasukti pagal faile nurodytą orientaciją; pagal numatytuosius nustatymus tai nustatoma iš srities dydžio. Pakeitimas taikomas nuotraukoms",
+  "imported or read again with Read Metadata from File afterwards (`library.xmpPreferences` `regionFrame`, issue #4935).": "kurios importuojamos arba iš naujo nuskaitomos naudojant „Skaityti metaduomenis iš failo“ (`library.xmpPreferences` `regionFrame`, klaida #4935).",
+  "nothing usable in a folder name. When `{album}` is all there is, the files go straight into the export folder (with": "nėra tinkamo aplanko pavadinimo. Jei `{album}` yra vienintelis elementas, failai eksportuojami tiesiai į eksporto aplanką (naudojant",
+  "Same folder as original photo, into each original's folder); with other parts (`deliveries/{album}`) the rest of the": "„Same folder as original photo“ atveju – į kiekvieno originalo aplanką); jei yra kitų dalių (`deliveries/{album}`), likusi",
+  "subfolder still applies. The Export dialog now says so under the field, Export with Previous and Export with Preset": "poaplankio dalis vis tiek taikoma. Eksporto lange apie tai pranešama po lauku, o „Export with Previous“ ir „Export with Preset“",
+  "say so when the export ends, and `app.export` returns a `warning` (issue #5182).": "apie tai praneša baigus eksportuoti, o `app.export` grąžina `warning` įspėjimą (klaida #5182).",
+  "iPhone shows them. Apple's tone curve in these files is made to work together with the camera's local tone map;": "„iPhone“ ekrane. Šių failų „Apple“ tonų kreivė sukurta veikti kartu su fotoaparato vietiniu tonų žemėlapiu;",
+  "with the map off, the curve alone closed the shadows and midtones, and recent iPhones' ProRAW (JPEG XL compressed)": "išjungus šį žemėlapį, vien tonų kreivė užtamsindavo šešėlius ir vidutinius tonus, todėl naujesnių „iPhone“ ProRAW (JPEG XL suspausti) failai",
+  "opened about 1.5 stops too dark. Lightroom's default look for ProRAW applies the map as well. Photos already in": "būdavo maždaug 1,5 žingsnio per tamsūs. Numatytasis „Lightroom“ ProRAW vaizdas taip pat taiko šį žemėlapį. Jau bibliotekoje esančios nuotraukos",
+  "your library keep their settings: turn the option on in the Profile panel.": "išsaugo esamus nustatymus: įjunkite parinktį skydelyje „Profilis“.",
+  "Lightroom. Before, it switched the rating rule off and showed every photo. \"≥ at least\" with no stars still shows": "kaip „Lightroom“. Anksčiau taisyklė buvo išjungiama ir rodomos visos nuotraukos. „≥ bent“ be pasirinktų žvaigždučių vis dar rodo",
+  "everything, and the chip above the grid reads \"Unrated\" (issue #3417).": "visas nuotraukas, o virš tinklelio esančiame filtre rodoma „Neįvertintos“ (klaida #3417).",
+  "next to Unrated. Choosing ★★★ only selects the photos in view rated exactly three stars, where before the menu": "šalia „Neįvertinta“. Pasirinkus ★★★, atrenkamos tiksliai trimis žvaigždutėmis įvertintos matomos nuotraukos; anksčiau meniu",
+  "could only select three stars and up (#3311).": "galėjo atrinkti tik tris ar daugiau žvaigždučių (#3311)."
 }

@@ -1656,6 +1656,45 @@ fn lightroom_catalog_paths(p: &Value) -> Result<Option<Vec<String>>, String> {
     }
 }
 
+/// Add photos from a camera or memory card, copying them into the library by default.
+fn file_add_from_device_command(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+    let path = match p.get("path").and_then(Value::as_str) {
+        Some(path) => path.to_string(),
+        None => match lightcraft_engine::devices::devices_now().into_iter().next() {
+            Some(device) => device.path,
+            None => return Err("no camera or memory card found".into()),
+        },
+    };
+    let result = crate::import::open(app, vec![path]);
+    // only the scan just started (an error means another scan is running)
+    if result.is_ok()
+        && let Some(scan) = &mut app.scan
+    {
+        scan.copy = true;
+    }
+    import_into_album(app, p, result)
+}
+
+/// Open a folder (searched recursively) in the import review.
+fn file_add_folder_command(app: &mut LightcraftApp, id: &str, p: &Value) -> Result<Value, String> {
+    let path = match p.get("path").and_then(Value::as_str) {
+        Some(path) => Some(path.to_string()),
+        None => match crate::pick::ask(app, id, p, "path", PickRequest::folder(crate::i18n::tr("Import from Folder…")), |services| {
+            services.pick_folder.as_mut().and_then(|pick| pick()).map(|path| vec![path])
+        }) {
+            Picked::Now(paths) => paths.into_iter().next(),
+            Picked::Later | Picked::Unavailable => None,
+        },
+    };
+    match path {
+        Some(path) => {
+            let result = crate::import::open(app, vec![path]);
+            import_into_album(app, p, result)
+        }
+        None => Ok(Value::Null),
+    }
+}
+
 /// Part 11 of 12 of the UI commands; `None` means the id is not one of this part's.
 fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let r: Result<Value, String> = match id {
@@ -1676,43 +1715,8 @@ fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Va
         "file.findMissing" => file_find_missing_command(app, id, p),
         "photo.tagFromTracklog" => photo_tag_from_tracklog_command(app, ctx, id, p),
         "photo.locate" => photo_locate_command(app, p),
-        "file.addFromDevice" => {
-            // a camera / card: review its DCIM folder, copying into the library by default
-            let path = match p.get("path").and_then(Value::as_str) {
-                Some(x) => x.to_string(),
-                None => match lightcraft_engine::devices::devices_now().into_iter().next() {
-                    Some(d) => d.path,
-                    None => return Some(Err("no camera or memory card found".into())),
-                },
-            };
-            let r = crate::import::open(app, vec![path]);
-            // only the scan just started (an error means another scan is running)
-            if r.is_ok()
-                && let Some(t) = &mut app.scan
-            {
-                t.copy = true;
-            }
-            import_into_album(app, p, r)
-        }
-        "file.addFolder" => {
-            // a folder (searched recursively) into the import review
-            let path = match p.get("path").and_then(Value::as_str) {
-                Some(x) => Some(x.to_string()),
-                None => match crate::pick::ask(app, id, p, "path", PickRequest::folder(crate::i18n::tr("Import from Folder…")), |s| {
-                    s.pick_folder.as_mut().and_then(|f| f()).map(|x| vec![x])
-                }) {
-                    Picked::Now(v) => v.into_iter().next(),
-                    Picked::Later | Picked::Unavailable => None,
-                },
-            };
-            match path {
-                Some(path) => {
-                    let r = crate::import::open(app, vec![path]);
-                    import_into_album(app, p, r)
-                }
-                None => Ok(Value::Null),
-            }
-        }
+        "file.addFromDevice" => file_add_from_device_command(app, p),
+        "file.addFolder" => file_add_folder_command(app, id, p),
         "file.importPresets" => file_import_presets_command(app, ctx, id, p),
         "file.importKeywords" => file_import_keywords_command(app, ctx, id, p),
         "file.exportKeywords" => file_export_keywords_command(app, ctx, id, p),

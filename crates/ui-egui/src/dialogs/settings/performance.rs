@@ -344,13 +344,7 @@ fn smart_preview_change_location(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn smart_preview_finish_change(
-    app: &mut LightcraftApp,
-    ui: &mut egui::Ui,
-    cache: egui::Id,
-    existing: &str,
-    result: Result<Value, String>,
-) {
+fn smart_preview_finish_change(app: &mut LightcraftApp, ui: &mut egui::Ui, cache: egui::Id, existing: &str, result: Result<Value, String>) {
     ui.data_mut(|d| d.remove::<(f64, Value)>(cache));
     match result {
         Ok(v) => {

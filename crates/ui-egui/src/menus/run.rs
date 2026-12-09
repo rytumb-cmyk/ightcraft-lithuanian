@@ -1656,6 +1656,74 @@ fn lightroom_catalog_paths(p: &Value) -> Result<Option<Vec<String>>, String> {
     }
 }
 
+fn file_add_from_device_command(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+    // a camera / card: review its DCIM folder, copying into the library by default
+    let path = match p.get("path").and_then(Value::as_str) {
+        Some(x) => x.to_string(),
+        None => match lightcraft_engine::devices::devices_now().into_iter().next() {
+            Some(d) => d.path,
+            None => return Err("no camera or memory card found".into()),
+        },
+    };
+    let r = crate::import::open(app, vec![path]);
+    // only the scan just started (an error means another scan is running)
+    if r.is_ok()
+        && let Some(t) = &mut app.scan
+    {
+        t.copy = true;
+    }
+    import_into_album(app, p, r)
+}
+
+fn file_add_folder_command(app: &mut LightcraftApp, id: &str, p: &Value) -> Result<Value, String> {
+    // a folder (searched recursively) into the import review
+    let path = match p.get("path").and_then(Value::as_str) {
+        Some(x) => Some(x.to_string()),
+        None => match crate::pick::ask(app, id, p, "path", PickRequest::folder(crate::i18n::tr("Import from Folder…")), |s| {
+            s.pick_folder.as_mut().and_then(|f| f()).map(|x| vec![x])
+        }) {
+            Picked::Now(v) => v.into_iter().next(),
+            Picked::Later | Picked::Unavailable => None,
+        },
+    };
+    match path {
+        Some(path) => {
+            let r = crate::import::open(app, vec![path]);
+            import_into_album(app, p, r)
+        }
+        None => Ok(Value::Null),
+    }
+}
+
+fn file_export_presets_command(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Value) -> Result<Value, String> {
+    let group = p.get("group").and_then(Value::as_str).map(str::to_string);
+    let path = match p.get("path").and_then(Value::as_str) {
+        Some(x) => Some(x.to_string()),
+        None => {
+            let name = format!("{}.lcpreset", group.as_deref().unwrap_or("LightCraft Presets"));
+            let req = PickRequest::save(crate::i18n::tr("Export Presets"), crate::i18n::tr("LightCraft Preset"), &["lcpreset"], name.clone());
+            match crate::pick::ask(app, id, p, "path", req, |s| s.save_preset_file.as_mut().map(|f| f(&name).into_iter().collect())) {
+                Picked::Now(v) => v.into_iter().next(),
+                Picked::Later => return Ok(Value::Null),
+                Picked::Unavailable => return Err("no file dialog on this platform".into()),
+            }
+        }
+    };
+    let Some(path) = path else { return Ok(Value::Null) };
+    let mut params = json!({"path": path});
+    if let Some(g) = group {
+        params["group"] = json!(g);
+    }
+    if let Some(ids) = p.get("ids") {
+        params["ids"] = ids.clone();
+    }
+    let r = app.session.execute("preset.export", &params).map_err(|e| e.to_string());
+    if let Ok(v) = &r {
+        app.toast(ctx, crate::i18n::tr_format!("Exported {} preset{}", v["count"], if v["count"] == 1 { "" } else { "s" }));
+    }
+    r
+}
+
 /// Part 11 of 12 of the UI commands; `None` means the id is not one of this part's.
 fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let r: Result<Value, String> = match id {
@@ -1676,43 +1744,8 @@ fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Va
         "file.findMissing" => file_find_missing_command(app, id, p),
         "photo.tagFromTracklog" => photo_tag_from_tracklog_command(app, ctx, id, p),
         "photo.locate" => photo_locate_command(app, p),
-        "file.addFromDevice" => {
-            // a camera / card: review its DCIM folder, copying into the library by default
-            let path = match p.get("path").and_then(Value::as_str) {
-                Some(x) => x.to_string(),
-                None => match lightcraft_engine::devices::devices_now().into_iter().next() {
-                    Some(d) => d.path,
-                    None => return Some(Err("no camera or memory card found".into())),
-                },
-            };
-            let r = crate::import::open(app, vec![path]);
-            // only the scan just started (an error means another scan is running)
-            if r.is_ok()
-                && let Some(t) = &mut app.scan
-            {
-                t.copy = true;
-            }
-            import_into_album(app, p, r)
-        }
-        "file.addFolder" => {
-            // a folder (searched recursively) into the import review
-            let path = match p.get("path").and_then(Value::as_str) {
-                Some(x) => Some(x.to_string()),
-                None => match crate::pick::ask(app, id, p, "path", PickRequest::folder(crate::i18n::tr("Import from Folder…")), |s| {
-                    s.pick_folder.as_mut().and_then(|f| f()).map(|x| vec![x])
-                }) {
-                    Picked::Now(v) => v.into_iter().next(),
-                    Picked::Later | Picked::Unavailable => None,
-                },
-            };
-            match path {
-                Some(path) => {
-                    let r = crate::import::open(app, vec![path]);
-                    import_into_album(app, p, r)
-                }
-                None => Ok(Value::Null),
-            }
-        }
+        "file.addFromDevice" => file_add_from_device_command(app, p),
+        "file.addFolder" => file_add_folder_command(app, id, p),
         "file.importPresets" => file_import_presets_command(app, ctx, id, p),
         "file.importKeywords" => file_import_keywords_command(app, ctx, id, p),
         "file.exportKeywords" => file_export_keywords_command(app, ctx, id, p),
@@ -1728,34 +1761,7 @@ fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Va
             Ok(Value::Null)
         }
         "file.exportMaskEffects" => file_export_mask_effects_command(app, ctx, id, p),
-        "file.exportPresets" => {
-            let group = p.get("group").and_then(Value::as_str).map(str::to_string);
-            let path = match p.get("path").and_then(Value::as_str) {
-                Some(x) => Some(x.to_string()),
-                None => {
-                    let name = format!("{}.lcpreset", group.as_deref().unwrap_or("LightCraft Presets"));
-                    let req = PickRequest::save(crate::i18n::tr("Export Presets"), crate::i18n::tr("LightCraft Preset"), &["lcpreset"], name.clone());
-                    match crate::pick::ask(app, id, p, "path", req, |s| s.save_preset_file.as_mut().map(|f| f(&name).into_iter().collect())) {
-                        Picked::Now(v) => v.into_iter().next(),
-                        Picked::Later => return Some(Ok(Value::Null)),
-                        Picked::Unavailable => return Some(Err("no file dialog on this platform".into())),
-                    }
-                }
-            };
-            let Some(path) = path else { return Some(Ok(Value::Null)) };
-            let mut params = json!({"path": path});
-            if let Some(g) = group {
-                params["group"] = json!(g);
-            }
-            if let Some(ids) = p.get("ids") {
-                params["ids"] = ids.clone();
-            }
-            let r = app.session.execute("preset.export", &params).map_err(|e| e.to_string());
-            if let Ok(v) = &r {
-                app.toast(ctx, crate::i18n::tr_format!("Exported {} preset{}", v["count"], if v["count"] == 1 { "" } else { "s" }));
-            }
-            r
-        }
+        "file.exportPresets" => file_export_presets_command(app, ctx, id, p),
         "file.importCurvePresets" => file_import_curve_presets_command(app, ctx, id, p),
         _ => return None,
     };

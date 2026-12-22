@@ -5416,5 +5416,6 @@
   "Choose Lens Profile": "Pasirinkti objektyvo profilį",
   "Lens profiles apply to raw files only. Any correction the camera made is already in this image.": "Objektyvų profiliai taikomi tik RAW failams. Visi fotoaparato atlikti koregavimai jau yra šiame vaizde.",
   "Lens profiles apply to raws LightCraft develops. This one is shown from its embedded preview.": "Objektyvų profiliai taikomi tik tiems RAW failams, kuriuos apdoroja „LightCraft“. Ši nuotrauka rodoma pagal joje įterptą peržiūros vaizdą.",
-  "Lens profiles apply to photos only.": "Objektyvų profiliai taikomi tik nuotraukoms."
+  "Lens profiles apply to photos only.": "Objektyvų profiliai taikomi tik nuotraukoms.",
+  "Clear Photo GPS Coordinates": "Išvalyti nuotraukos GPS koordinates"
 }

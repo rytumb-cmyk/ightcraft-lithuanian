@@ -333,8 +333,8 @@ fn export_items(app: &mut LightcraftApp, ui: &mut egui::Ui, a: &Album) {
         let _ = app.run("dialog.export", json!({}));
     }
     submenu(ui, crate::i18n::tr("Export Album with Preset"), None, has_photos, |ui, _| {
-        for (p, _) in app.session.all_export_presets() {
-            if entry("preset", &p.name).show(ui) {
+        for (p, b) in app.session.all_export_presets() {
+            if entry("preset", crate::i18n::builtin_label(&p.name, b)).show(ui) {
                 show_all(app, a);
                 if let Err(e) = app.run("app.export", json!({"preset": p.name, "background": true})) {
                     app.toast(ui.ctx(), e);

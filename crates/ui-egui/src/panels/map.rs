@@ -1286,7 +1286,7 @@ fn render_top_filter_bar(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rec
             (LocationFilter::VisibleOnMap, "Visible On Map", count("visible")),
             (LocationFilter::Tagged, "Tagged", count("tagged")),
             (LocationFilter::Untagged, "Untagged", count("untagged")),
-            (LocationFilter::None, "None", count("all")),
+            (LocationFilter::None, "No Filter", count("all")),
         ];
 
         for (f, name, n) in filters {

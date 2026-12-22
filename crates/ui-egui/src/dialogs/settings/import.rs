@@ -127,7 +127,7 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
     heading(ui, t, "Metadata");
     hint(ui, t, crate::i18n::tr("Added to photos you import that don't already have it."));
     for (key, label, hint_text, value) in
-        [("copyright", "Copyright", "© 2026 Your Name", d.copyright.clone()), ("creator", "Creator", "Your Name", d.creator.clone())]
+        [("copyright", "Copyright", "© 2026 Jūsų vardas", d.copyright.clone()), ("creator", "Creator", "Jūsų vardas", d.creator.clone())]
     {
         row(ui, t, label, |ui| {
             let id = egui::Id::unique(("settingsMeta", key));

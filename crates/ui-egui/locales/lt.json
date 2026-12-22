@@ -5392,5 +5392,9 @@
   "Zoomed in, the \"Before\" label (\\ key or the Before view) now sits at the canvas' corner instead of leaving the": "Priartinus vaizdą, žyma „Prieš“ (klavišas `\\` arba rodinys „Prieš“) dabar lieka drobės kampe, užuot išnykusi kartu su",
   "Zooming in with Before/After side by side decodes the original once: the Before side used to decode its own copy": "Priartinant vaizdą palyginimui „Prieš / Po“ greta, originalas iškoduojamas tik kartą: anksčiau „Prieš“ pusė iškoduodavo atskirą kopiją",
   "日本語": "Japonų",
-  "繁體中文（台灣）": "Tradicinė kinų (Taivanas)"
+  "繁體中文（台灣）": "Tradicinė kinų (Taivanas)",
+  "Pixel Values": "Pikselių reikšmės",
+  "Vectorscope": "Vektorskopas",
+  "Waveform": "Bangos forma",
+  "Bring Scope to Front": "Perkelti osciloskopą į pirmą planą"
 }

@@ -26,11 +26,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     // The directory itself, so a catalog added or removed reruns this script.
     println!("cargo:rerun-if-changed=locales");
+    println!("cargo:rerun-if-env-changed=CRAFT_I18N_DIR");
+    println!("cargo:rerun-if-env-changed=CRAFT_I18N_REQUIRED");
     let out = PathBuf::from(env::var("OUT_DIR")?);
     fs::write(out.join("tr-formats.rs"), generate()?)?;
+    fs::write(out.join("craft-i18n.rs"), generate_craft_i18n()?)?;
     let (json, people) = credits::load();
     fs::write(out.join("credits.rs"), credits::generate(&json, &people))?;
     Ok(())
+}
+
+
+/// Optional craft-i18n catalogs; no Cargo dependency is needed.
+fn generate_craft_i18n() -> Result<String, Box<dyn std::error::Error>> {
+    let required = env::var("CRAFT_I18N_REQUIRED").is_ok_and(|v| v == "1");
+    let Some(dir) = env::var_os("CRAFT_I18N_DIR").map(PathBuf::from) else {
+        if required { return Err("CRAFT_I18N_REQUIRED=1 but CRAFT_I18N_DIR is not set".into()); }
+        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\\n".into());
+    };
+    let locales = dir.join("locales");
+    if !locales.is_dir() {
+        if required { return Err(format!("CRAFT_I18N_DIR has no locales directory: {}", dir.display()).into()); }
+        println!("cargo:warning=CRAFT_I18N_DIR has no locales directory; translations are not embedded");
+        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\\n".into());
+    }
+    println!("cargo:rerun-if-changed={}", locales.display());
+    let mut entries = Vec::new();
+    for entry in fs::read_dir(&locales)? {
+        let path = entry?.path();
+        if !path.is_dir() { continue; }
+        let Some(code) = path.file_name().and_then(|n| n.to_str()) else { continue };
+        let app = path.join("lightcraft.tsv");
+        if !app.is_file() { continue; }
+        let common = path.join("common.tsv");
+        println!("cargo:rerun-if-changed={}", app.display());
+        if common.is_file() { println!("cargo:rerun-if-changed={}", common.display()); }
+        entries.push((code.to_owned(), common, app));
+    }
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    if required && entries.is_empty() { return Err("CRAFT_I18N_DIR contains no locales/*/lightcraft.tsv catalog".into()); }
+    let mut source = String::from("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[\\n");
+    for (code, common, app) in entries {
+        let common_ref = if common.is_file() { format!("include_str!({:?})", common.to_string_lossy()) } else { "\\\"\\\"".to_string() };
+        source.push_str(&format!("    ({code:?}, {common_ref}, include_str!({:?})),\\n", app.to_string_lossy()));
+    }
+    source.push_str("];\\n");
+    Ok(source)
 }
 
 /// `ja` → `Ja`, `zh-hans` → `ZhHans`: the `Locale` variant the `language_table!` entry declares.
@@ -84,7 +125,7 @@ fn generate() -> Result<String, Box<dyn std::error::Error>> {
                 source.push_str(&format!("            $crate::i18n::Locale::{variant} => format!({translated} $(, $($args)*)?),\n"));
             }
         }
-        source.push_str(&format!("            _ => format!({en} $(, $($args)*)?),\n        }}\n    }};\n"));
+        source.push_str(&format!("            _ => $crate::i18n::format_message($crate::i18n::language(), format!({en} $(, $($args)*)?)),\n        }}\n    }};\n"));
     }
     source.push_str(concat!(
         "    ($english:literal $(, $($args:tt)*)?) => {\n",

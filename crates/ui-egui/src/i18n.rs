@@ -249,7 +249,11 @@ pub fn language() -> Locale {
 pub(crate) fn framework_host(language: Locale) -> Option<std::sync::Arc<craft::host::Host>> {
     use std::sync::{Arc, Mutex, PoisonError};
     static HOSTS: Mutex<BTreeMap<Locale, Option<Arc<craft::host::Host>>>> = Mutex::new(BTreeMap::new());
-    if language.catalog().is_empty() {
+    if language == Locale::Lt {
+        if framework_lang(language).is_none() {
+            return None;
+        }
+    } else if language.catalog().is_empty() {
         return None;
     }
     let mut hosts = HOSTS.lock().unwrap_or_else(PoisonError::into_inner);

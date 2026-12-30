@@ -44,6 +44,11 @@ fn generate_craft_i18n() -> Result<String, Box<dyn std::error::Error>> {
         if required { return Err("CRAFT_I18N_REQUIRED=1 but CRAFT_I18N_DIR is not set".into()); }
         return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\n".into());
     };
+    if !dir.is_absolute() {
+        if required { return Err(format!("CRAFT_I18N_DIR must be absolute: {}", dir.display()).into()); }
+        println!("cargo:warning=CRAFT_I18N_DIR must be absolute; translations are not embedded");
+        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\n".into());
+    }
     let locales = dir.join("locales");
     if !locales.is_dir() {
         if required { return Err(format!("CRAFT_I18N_DIR has no locales directory: {}", dir.display()).into()); }

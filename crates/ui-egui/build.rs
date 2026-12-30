@@ -42,13 +42,13 @@ fn generate_craft_i18n() -> Result<String, Box<dyn std::error::Error>> {
     let required = env::var("CRAFT_I18N_REQUIRED").is_ok_and(|v| v == "1");
     let Some(dir) = env::var_os("CRAFT_I18N_DIR").map(PathBuf::from) else {
         if required { return Err("CRAFT_I18N_REQUIRED=1 but CRAFT_I18N_DIR is not set".into()); }
-        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\\n".into());
+        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\n".into());
     };
     let locales = dir.join("locales");
     if !locales.is_dir() {
         if required { return Err(format!("CRAFT_I18N_DIR has no locales directory: {}", dir.display()).into()); }
         println!("cargo:warning=CRAFT_I18N_DIR has no locales directory; translations are not embedded");
-        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\\n".into());
+        return Ok("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[];\n".into());
     }
     println!("cargo:rerun-if-changed={}", locales.display());
     let mut entries = Vec::new();
@@ -65,12 +65,12 @@ fn generate_craft_i18n() -> Result<String, Box<dyn std::error::Error>> {
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     if required && entries.is_empty() { return Err("CRAFT_I18N_DIR contains no locales/*/lightcraft.tsv catalog".into()); }
-    let mut source = String::from("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[\\n");
+    let mut source = String::from("pub static CRAFT_I18N: &[(&str, &str, &str)] = &[\n");
     for (code, common, app) in entries {
-        let common_ref = if common.is_file() { format!("include_str!({:?})", common.to_string_lossy()) } else { "\\\"\\\"".to_string() };
-        source.push_str(&format!("    ({code:?}, {common_ref}, include_str!({:?})),\\n", app.to_string_lossy()));
+        let common_ref = if common.is_file() { format!("include_str!({:?})", common.to_string_lossy()) } else { "\"\"".to_string() };
+        source.push_str(&format!("    ({code:?}, {common_ref}, include_str!({:?})),\n", app.to_string_lossy()));
     }
-    source.push_str("];\\n");
+    source.push_str("];\n");
     Ok(source)
 }
 

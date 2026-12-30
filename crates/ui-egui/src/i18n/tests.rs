@@ -88,7 +88,9 @@ fn every_language_has_a_name_a_script_and_its_own_code() {
 #[test]
 fn catalogs_load() {
     let files = catalog_files();
-    assert_eq!(files.len(), 2 * (Locale::ALL.len() - 1), "a plain and a formats catalog per translation");
+    let json_languages = Locale::ALL.iter().filter(|language| **language != Locale::En && **language != Locale::Lt).count();
+    assert_eq!(files.len(), 2 * json_languages, "a plain and a formats JSON catalog per legacy translation");
+    assert!(craft_i18n().from_code("lt").is_some(), "the Lithuanian TSV catalog is loaded");
     for path in files {
         let repeated = repeated_keys(&path);
         assert_eq!(repeated, Ok(Vec::new()), "{}", path.display());
@@ -165,12 +167,17 @@ fn the_welcome_tour_is_translated_in_every_catalog() {
         "File \u{203a} Export\u{2026} \u{b7} File \u{203a} Print\u{2026} ({keys}).",
     ];
     for language in Locale::ALL.iter().copied().filter(|language| *language != Locale::En) {
-        let catalog = language.catalog();
-        let missing: Vec<&str> = keys.iter().copied().filter(|key| !catalog.contains_key(*key)).collect();
+        let missing: Vec<&str> = keys.iter().copied().filter(|key| language.tr(key) == *key).collect();
         assert!(missing.is_empty(), "{}: no translation for {missing:?}", language.code());
-        let own_formats = formats_catalog(language.code());
-        let missing_formats: Vec<&str> = format_keys.iter().copied().filter(|key| !own_formats.contains_key(*key)).collect();
-        assert!(missing_formats.is_empty(), "{}: no translation for {missing_formats:?}", language.code());
+        if *language == Locale::Lt {
+            let lang = craft_i18n().from_code("lt").expect("Lithuanian TSV catalog is loaded");
+            let missing_formats: Vec<&str> = format_keys.iter().copied().filter(|key| craft_i18n().message(lang, key) == *key).collect();
+            assert!(missing_formats.is_empty(), "{}: no format translation for {missing_formats:?}", language.code());
+        } else {
+            let own_formats = formats_catalog(language.code());
+            let missing_formats: Vec<&str> = format_keys.iter().copied().filter(|key| !own_formats.contains_key(*key)).collect();
+            assert!(missing_formats.is_empty(), "{}: no translation for {missing_formats:?}", language.code());
+        }
     }
 }
 
@@ -244,7 +251,12 @@ fn switching_language_translates_and_restores() {
     for language in Locale::ALL {
         set_language(*language);
         for source in ["Exposure", "Settings"] {
-            assert_eq!(tr(source), language.catalog().get(source).map_or(source, String::as_str), "{language:?}");
+            let expected = if *language == Locale::Lt {
+                craft_i18n().from_code("lt").map_or(source, |lang| craft_i18n().t(lang, source))
+            } else {
+                language.catalog().get(source).map_or(source, String::as_str)
+            };
+            assert_eq!(tr(source), expected, "{language:?}");
         }
         // Untranslated and data-like text passes through untouched.
         assert_eq!(tr("my-photo.jpg"), "my-photo.jpg");
@@ -707,6 +719,7 @@ fn language_commands_cover_every_language() {
         ("app.language.finnish", Locale::Fi),
         ("app.language.indonesian", Locale::Id),
         ("app.language.vietnamese", Locale::Vi),
+        ("app.language.lithuanian", Locale::Lt),
     ];
     // One command per language, and every command in the UI command tables.
     assert_eq!(commands.len(), Locale::ALL.len());
@@ -748,7 +761,7 @@ fn catalogs_contain_core_workflows() {
 fn export_preset_names_are_translated_in_every_catalog() {
     for language in Locale::ALL.iter().filter(|language| **language != Locale::En) {
         for key in ["Instagram Feed", "Instagram Story / Reel", "Web / Portfolio", "Full Resolution Master"] {
-            assert!(language.catalog().contains_key(key), "{language:?} has no translation for {key:?}");
+            assert_ne!(language.tr(key), key, "{language:?} has no translation for {key:?}");
         }
     }
 }
@@ -1787,7 +1800,7 @@ fn sync_with_system_takes_the_host_default_until_a_language_is_picked() {
 fn perspective_labels_are_translated_in_every_shipped_locale() {
     for locale in Locale::ALL.iter().filter(|locale| **locale != Locale::En) {
         for source in ["Perspective Correction", "Guided Perspective", "Perspective Guides"] {
-            assert!(locale.catalog().contains_key(source), "{}: {source}", locale.code());
+            assert_ne!(locale.tr(source), source, "{}: {source}", locale.code());
             assert!(!locale.tr(source).contains("Upright"), "{}: {source}", locale.code());
         }
     }

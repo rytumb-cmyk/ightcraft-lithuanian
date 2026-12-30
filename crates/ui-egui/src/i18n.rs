@@ -15,8 +15,8 @@ include!(concat!(env!("OUT_DIR"), "/craft-i18n.rs"));
 fn craft_i18n() -> &'static craft::i18n::I18n {
     static I18N: OnceLock<craft::i18n::I18n> = OnceLock::new();
     I18N.get_or_init(|| {
-        let offered: Vec<&str> = CRAFT_I18N.iter().map(|(code, _, _)| *code).collect();
-        let catalogs = CRAFT_I18N.iter().map(|(code, common, app)| ((*code).to_owned(), (*common).to_owned(), (*app).to_owned()));
+        let offered: Vec<&str> = CRAFT_I18N.iter().filter(|(code, _, _)| Locale::parse(code).is_some()).map(|(code, _, _)| *code).collect();
+        let catalogs = CRAFT_I18N.iter().filter(|(code, _, _)| Locale::parse(code).is_some()).map(|(code, common, app)| ((*code).to_owned(), (*common).to_owned(), (*app).to_owned()));
         let (i18n, problems) = craft::i18n::I18n::from_owned(catalogs, &offered);
         for problem in problems.into_iter().chain(i18n.check_all()) { log::debug!("craft-i18n: {problem}"); }
         i18n
@@ -289,14 +289,14 @@ pub(crate) fn framework_catalogs() -> &'static std::sync::Arc<craft::i18n::I18n>
     static CATALOGS: OnceLock<std::sync::Arc<craft::i18n::I18n>> = OnceLock::new();
     CATALOGS.get_or_init(|| {
         let mut offered: Vec<&str> = Locale::ALL.iter().filter(|language| !language.catalog().is_empty()).map(|language| language.code()).collect();
-        offered.extend(CRAFT_I18N.iter().map(|(code, _, _)| *code));
+        offered.extend(CRAFT_I18N.iter().filter(|(code, _, _)| Locale::parse(code).is_some()).map(|(code, _, _)| *code));
         let mut catalogs: Vec<(String, String, String)> = offered
             .iter()
             .filter_map(|code| Locale::parse(code))
             .filter(|language| !language.catalog().is_empty())
             .map(|language| (language.code().to_owned(), String::new(), craft_catalog(language)))
             .collect();
-        catalogs.extend(CRAFT_I18N.iter().map(|(code, common, app)| ((*code).to_owned(), (*common).to_owned(), (*app).to_owned())));
+        catalogs.extend(CRAFT_I18N.iter().filter(|(code, _, _)| Locale::parse(code).is_some()).map(|(code, common, app)| ((*code).to_owned(), (*common).to_owned(), (*app).to_owned())));
         let (i18n, problems) = craft::i18n::I18n::from_owned(catalogs, &offered);
         for problem in problems {
             log::debug!("framework words: {problem}");
